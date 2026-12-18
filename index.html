@@ -713,6 +713,8 @@
         // ===== NOUVEAU : Affichage du résultat iOS =====
         function showIOSResult() {
             document.getElementById('detecting').style.display = 'none';
+            // iPhone/iPad détecté → masquer les boutons APK (inutiles)
+            document.querySelector('.manual-section').style.display = 'none';
             const iosResult = document.getElementById('iosResult');
             document.getElementById('iosPrimaryBtn').href = PWA_URL;
             iosResult.classList.add('show');
@@ -754,6 +756,8 @@
             const fileInfo = document.getElementById('fileInfo');
             
             detecting.style.display = 'none';
+            // Android détecté → masquer la section iPhone/iPad (inutile)
+            document.querySelector('.ios-section').style.display = 'none';
             
             detectedIcon.textContent = config.icon;
             detectedText.textContent = config.desc;
@@ -786,24 +790,54 @@
             document.getElementById('detectedResult').style.display = 'none';
         }
 
+        // B2 Noël 2026 — meilleur UX : scanner le QR = action directe.
+        // iPhone/iPad → redirection immédiate vers la PWA.
+        // Android → écran minimal "Téléchargement en cours" + lancement auto.
+        // Ordinateur → vue admin complète (QR à imprimer + les deux options).
+        function showDirectDownload() {
+            // Écran minimal : on masque tout sauf le bandeau de téléchargement
+            document.querySelector('.qr-section').style.display = 'none';
+            document.querySelector('.manual-section').style.display = 'none';
+            document.querySelector('.ios-section').style.display = 'none';
+            document.querySelector('.changelog').style.display = 'none';
+            document.querySelector('.footer').style.display = 'none';
+            document.getElementById('errorState').classList.remove('show');
+
+            const detecting = document.getElementById('detecting');
+            detecting.style.display = 'block';
+            detecting.innerHTML =
+                '<div class="spinner"></div>' +
+                "<p><strong>Téléchargement d'EduConnect en cours…</strong></p>" +
+                '<p style="font-size: 0.75rem; color: #9CA3AF; margin-top: 6px;">Ne quittez pas cette page</p>' +
+                '<p style="font-size: 0.75rem; color: #9CA3AF; margin-top: 4px;">À la fin du téléchargement, ouvrez le fichier pour installer l\'app.</p>' +
+                '<a href="educonnect-arm64-v8a.apk" class="btn-primary" style="margin-top: 14px;" download>Télécharger manuellement</a>';
+
+            // Lancement automatique du téléchargement (arm64-v8a, règle B2)
+            setTimeout(() => {
+                window.location.href = 'educonnect-arm64-v8a.apk';
+            }, 600);
+        }
+
         window.addEventListener('load', function() {
             // Lien du bouton iOS permanent (section dédiée)
             document.getElementById('iosOpenApp').href = PWA_URL;
 
-            setTimeout(() => {
-                try {
-                    // iOS détecté → on propose la PWA, sinon logique Android existante
-                    if (isIOSDevice()) {
-                        showIOSResult();
-                        return;
-                    }
-                    const detected = detectArchitecture();
-                    showResult(detected);
-                } catch (e) {
-                    console.error('Detection error:', e);
-                    showError();
+            try {
+                if (isIOSDevice()) {
+                    // iPhone/iPad → directement la version web (PWA)
+                    window.location.href = PWA_URL;
+                    return;
                 }
-            }, 1500);
+                if (/Android/.test(navigator.userAgent)) {
+                    showDirectDownload();
+                    return;
+                }
+                // Ordinateur = vue admin : tout afficher, sans faux spinner
+                document.getElementById('detecting').style.display = 'none';
+            } catch (e) {
+                console.error('Detection error:', e);
+                document.getElementById('detecting').style.display = 'none';
+            }
         });
     </script>
 </body>
