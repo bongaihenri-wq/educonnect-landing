@@ -619,12 +619,7 @@
                 <a href="educonnect-armeabi-v7a.apk" class="arch-btn" id="btnArmv7" download>
                     <div class="arch-icon">📲</div>
                     <div class="arch-name">ARMv7</div>
-                    <div class="arch-detail">32-bit • Universel</div>
-                </a>
-                <a href="educonnect-x86_64.apk" class="arch-btn" id="btnX86" download>
-                    <div class="arch-icon">💻</div>
-                    <div class="arch-name">x86_64</div>
-                    <div class="arch-detail">Intel • Rare</div>
+                    <div class="arch-detail">32-bit • Avant 2017</div>
                 </a>
             </div>
         </div>
@@ -683,16 +678,16 @@
             arm64: {
                 file: 'educonnect-arm64-v8a.apk',
                 name: 'ARM64 (v8a)',
-                desc: 'Appareil moderne détecté',
-                size: '~22 MB',
+                desc: 'Téléphone Android détecté',
+                size: '~27 MB',
                 icon: '🚀',
                 modern: true
             },
             armv7: {
                 file: 'educonnect-armeabi-v7a.apk',
                 name: 'ARMv7 (32-bit)',
-                desc: 'Téléphone ancien détecté',
-                size: '~20 MB',
+                desc: 'Très ancien téléphone (avant ~2017)',
+                size: '~25 MB',
                 icon: '📱',
                 modern: false
             },
@@ -730,32 +725,22 @@
         }
 
         function detectArchitecture() {
+            // B2 Noël 2026 : TOUS les téléphones Android récents sont 64-bit (arm64).
+            // L'ancien test par user-agent proposait parfois du 32-bit (armv7) sur un
+            // téléphone moderne → Android refuse « app non compatible ».
+            // Règle désormais : Android = arm64-v8a par défaut ; le v7a n'existe
+            // qu'en choix manuel « très ancien téléphone (avant ~2017) ».
             const ua = navigator.userAgent;
-            const platform = navigator.platform;
-            
             const isAndroid = /Android/.test(ua);
-            const is64Bit = /aarch64|arm64|x86_64|Win64|x64/.test(ua) || navigator.deviceMemory > 4;
-            const isARM = /arm|Android/.test(ua);
-            const isX86 = /x86|i386|i686/.test(ua);
-            
-            if (isAndroid || isARM) {
-                if (is64Bit && !isX86) {
-                    return 'arm64';
-                } else if (isX86) {
-                    return 'x86_64';
-                } else {
-                    return 'armv7';
-                }
-            }
-            
-            const memory = navigator.deviceMemory || 2;
-            const cores = navigator.hardwareConcurrency || 2;
-            
-            if (memory >= 4 && cores >= 6) {
+            if (isAndroid) {
                 return 'arm64';
             }
-            
-            return 'armv7';
+            const isX86 = /x86|i386|i686/.test(ua);
+            if (isX86) {
+                return 'x86_64';
+            }
+            // Ordinateur ou appareil inconnu : arm64 (transfert vers téléphone)
+            return 'arm64';
         }
 
         function showResult(arch) {
@@ -790,7 +775,8 @@
             
             const recommendedId = btnMap[arch];
             if (recommendedId) {
-                document.getElementById(recommendedId).classList.add('recommended');
+                const el = document.getElementById(recommendedId);
+                if (el) el.classList.add('recommended');
             }
         }
 
